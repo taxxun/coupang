@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="체험단·협찬 리뷰를 스위치 하나로 분리해 보여주는 리뷰 화면 프로토타입">
+<meta name="color-scheme" content="light dark">
+<style>
+  :root{color-scheme:light;
+    padding-top:env(safe-area-inset-top,0px);
+    padding-bottom:env(safe-area-inset-bottom,0px)}
+  body{margin:0;font:14px/1.5 system-ui,sans-serif}
+  img{max-width:100%}
+  [hidden]{display:none!important}
+</style>
+<title>Clear Review Calm</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+/* 레이아웃: 단일 모바일 컬럼 — 회색 바탕 위 흰 카드 스택, 상단 바와 결제 바가 고정 */
+:root{
+  --blue:#0064FF; --blue-tint:#E8F3FF; --blue-ink:#0050CC;
+  --red:#F04452;  --red-tint:#FFEFF0;  --red-ink:#C2303C;
+  --ink:#191F28;  --g700:#4E5968; --g500:#8B95A1; --g300:#D1D6DB;
+  --surface:#FFFFFF; --bg:#F2F4F6; --soft:#F2F4F6; --line:#EDF0F3;
+  --star:#FFA724; --star-e:#D7DCE2;
+  --shadow:0 2px 10px rgba(25,31,40,.06);
+  --sans:"Pretendard","Noto Sans KR",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --blue:#3D82FF; --blue-tint:#16233E; --blue-ink:#9CBEFF;
+  --red:#FF6B76;  --red-tint:#361C20;  --red-ink:#FFA7AE;
+  --ink:#F4F6F8;  --g700:#AEB6C0; --g500:#8A939E; --g300:#39414B;
+  --surface:#1A1D23; --bg:#101216; --soft:#23272F; --line:#262B33;
+  --star:#FFB13F; --star-e:#3A424C;
+  --shadow:0 2px 10px rgba(0,0,0,.4);
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --blue:#3D82FF; --blue-tint:#16233E; --blue-ink:#9CBEFF;
+  --red:#FF6B76;  --red-tint:#361C20;  --red-ink:#FFA7AE;
+  --ink:#F4F6F8;  --g700:#AEB6C0; --g500:#8A939E; --g300:#39414B;
+  --surface:#1A1D23; --bg:#101216; --soft:#23272F; --line:#262B33;
+  --star:#FFB13F; --star-e:#3A424C;
+  --shadow:0 2px 10px rgba(0,0,0,.4);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);
+  -webkit-font-smoothing:antialiased;letter-spacing:-.02em}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);
+  z-index:30;background:var(--surface)}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;
+  letter-spacing:inherit}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:6px}
+
+/* ── 앱 컬럼 ── */
+.app{max-width:460px;margin:0 auto;background:var(--surface);min-height:100%;
+  position:relative}
+@media (min-width:560px){
+  .app{box-shadow:0 0 0 1px var(--line),0 18px 50px rgba(25,31,40,.10)}
+}
+.pad{padding-left:max(20px,env(safe-area-inset-left,0px));
+  padding-right:max(20px,env(safe-area-inset-right,0px))}
+
+/* ── 상단 바 ── */
+.topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;
+  background:var(--surface);display:flex;align-items:center;gap:6px;
+  height:52px;padding-block:0;border-bottom:1px solid transparent;
+  transition:border-color .2s}
+.topbar.stuck{border-color:var(--line)}
+.back{font-size:26px;line-height:1;width:30px;text-align:left;margin-top:-3px}
+.topttl{font-size:17px;font-weight:700;opacity:0;transition:opacity .2s}
+.topbar.stuck .topttl{opacity:1}
+.themebtn{margin-left:auto;font-size:12px;font-weight:700;color:var(--g500);
+  padding:7px 11px;border-radius:999px;background:var(--soft)}
+
+/* ── 히어로 ── */
+.hero{padding-block:14px 22px}
+.hero h1{margin:0;font-size:27px;line-height:1.38;font-weight:900;
+  letter-spacing:-.04em;text-wrap:balance}
+.hero h1 em{font-style:normal;color:var(--blue)}
+.heronote{margin:12px 0 0;font-size:14px;line-height:1.6;color:var(--g700)}
+.link{color:var(--blue);font-weight:700;text-decoration:underline;
+  text-underline-offset:3px;padding:0}
+
+/* ── 카드 공통 ── */
+.card{background:var(--soft);border-radius:16px;padding:6px 16px;margin-bottom:12px}
+.wrap{padding-bottom:10px}
+
+/* ── 평점 분해 ── */
+.brow{display:flex;align-items:center;gap:8px;padding:13px 0;
+  border-bottom:1px solid var(--line)}
+.brow:last-child{border-bottom:0}
+.dot{width:7px;height:7px;border-radius:999px;flex:0 0 auto}
+.dot.r{background:var(--red)} .dot.b{background:var(--blue)}
+.dot.n{background:transparent}
+.blab{font-size:14.5px;font-weight:500;color:var(--g700)}
+.bval{margin-left:auto;font-size:16px;font-weight:700;
+  font-variant-numeric:tabular-nums}
+.bcnt{font-size:13px;font-weight:500;color:var(--g500);min-width:58px;
+  text-align:right;font-variant-numeric:tabular-nums}
+.brow.total .blab,.brow.total .bval{color:var(--ink)}
+
+/* ── 스위치 ── */
+.swcard{display:flex;align-items:center;gap:14px;background:var(--soft);
+  border-radius:16px;padding:16px;margin-bottom:16px}
+.swl b{display:block;font-size:16px;font-weight:700}
+.swl span{display:block;font-size:13.5px;color:var(--g500);margin-top:3px}
+.sw{width:52px;height:31px;border-radius:999px;background:var(--g300);
+  position:relative;flex:0 0 auto;transition:background .22s}
+.sw i{position:absolute;top:2.5px;left:2.5px;width:26px;height:26px;
+  border-radius:999px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);
+  transition:transform .22s cubic-bezier(.32,.72,0,1)}
+.sw[aria-checked="true"]{background:var(--blue)}
+.sw[aria-checked="true"] i{transform:translateX(21px)}
+
+/* ── 사진 ── */
+.photos{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;
+  padding-block:2px 18px;scrollbar-width:none}
+.photos::-webkit-scrollbar{display:none}
+.ph{width:92px;height:92px;border-radius:12px;flex:0 0 auto;scroll-snap-align:start;
+  position:relative;background:var(--soft);display:grid;place-items:center}
+.ph svg{width:46%;opacity:.5}
+.ph.p1{background:linear-gradient(145deg,#DDE6F2,#C9D6E8)}
+.ph.p2{background:linear-gradient(145deg,#F0E6D6,#E2D2BA)}
+.ph.p3{background:linear-gradient(145deg,#E3EAF0,#CEDAE4)}
+.ph.p4{background:linear-gradient(145deg,#EDE6F0,#DACFE0)}
+.ph.more{background:var(--ink);color:var(--surface);font-weight:700;font-size:16px}
+
+/* ── 목록 헤더 ── */
+.lhead{display:flex;align-items:baseline;gap:8px;padding-bottom:12px}
+.lcount{font-size:18px;font-weight:700}
+.lmeta{font-size:13px;color:var(--g500);font-weight:500}
+.lmeta b{color:var(--red);font-weight:700}
+.chips{display:flex;gap:7px;overflow-x:auto;padding-bottom:16px;
+  scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{font-size:13.5px;font-weight:600;color:var(--g700);background:var(--soft);
+  padding:8px 14px;border-radius:999px;white-space:nowrap;flex:0 0 auto;
+  transition:background .15s,color .15s}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
+
+/* ── 리뷰 ── */
+.list{list-style:none;margin:0;padding:0 0 18px}
+.rv{padding:18px 0;border-bottom:1px solid var(--line)}
+.rv:last-child{border-bottom:0}
+.rv.spon{background:var(--red-tint);border-radius:14px;padding:16px;
+  border-bottom:0;margin-bottom:8px}
+.sponhd{display:flex;align-items:center;gap:7px;margin-bottom:11px}
+.tag{font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:6px;
+  letter-spacing:0}
+.tag.r{background:var(--red);color:#fff}
+.tag.b{background:var(--blue-tint);color:var(--blue-ink)}
+.sponmsg{font-size:13.5px;font-weight:700;color:var(--red-ink)}
+.rvtop{display:flex;align-items:center;gap:8px}
+.rvn{font-size:14.5px;font-weight:700}
+.rvd{font-size:13px;color:var(--g500);font-weight:500}
+.rvmark{margin-left:auto}
+.stars{letter-spacing:1px;font-size:14px;margin-top:7px;display:block}
+.stars .f{color:var(--star)} .stars .e{color:var(--star-e)}
+.rvopt{font-size:12.5px;color:var(--g500);margin-top:6px;font-weight:500}
+.rvb{font-size:15px;line-height:1.62;margin-top:8px;color:var(--ink)}
+.rvb.clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;
+  overflow:hidden}
+.rvmore{font-size:13.5px;font-weight:600;color:var(--g500);margin-top:6px;padding:0}
+.rvfoot{margin-top:12px}
+.help{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;
+  font-weight:600;color:var(--g700);border:1px solid var(--g300);
+  border-radius:9px;padding:8px 13px;transition:all .15s}
+.help[aria-pressed="true"]{border-color:var(--blue);color:var(--blue);
+  background:var(--blue-tint)}
+.enter{animation:rise .34s cubic-bezier(.32,.72,0,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.empty{padding:40px 0 48px;text-align:center;color:var(--g500);font-size:14.5px;
+  line-height:1.7}
+
+/* ── 결제 바 ── */
+.buybar{position:sticky;bottom:0;z-index:20;background:var(--surface);
+  border-top:1px solid var(--line);
+  padding-top:12px;
+  padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+.pricerow{display:flex;align-items:baseline;gap:9px;margin-bottom:11px}
+.price{font-size:21px;font-weight:900;font-variant-numeric:tabular-nums}
+.eta{font-size:12.5px;font-weight:700;color:var(--blue);background:var(--blue-tint);
+  padding:5px 9px;border-radius:7px;margin-left:auto}
+.cta{display:block;width:100%;background:var(--blue);color:#fff;font-size:17px;
+  font-weight:700;padding:16px;border-radius:14px;transition:filter .15s}
+.cta:active{filter:brightness(.92)}
+
+/* ── 바텀시트 ── */
+.dim{position:fixed;inset:0;background:rgba(10,13,18,.5);z-index:40;opacity:0;
+  transition:opacity .25s}
+.dim.on{opacity:1}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;background:var(--surface);
+  border-radius:22px 22px 0 0;max-width:460px;margin:0 auto;
+  transform:translateY(100%);transition:transform .3s cubic-bezier(.32,.72,0,1);
+  padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));
+  max-height:86%;overflow-y:auto}
+.sheet.on{transform:none}
+.grab{width:42px;height:4px;border-radius:999px;background:var(--g300);
+  margin:10px auto 6px}
+.sheet h2{font-size:21px;font-weight:900;letter-spacing:-.04em;margin:12px 0 10px}
+.sheet p{font-size:14.5px;line-height:1.68;color:var(--g700);margin:0 0 16px}
+.sheet .note{font-size:13.5px;color:var(--g500);margin:14px 0 18px;line-height:1.6}
+.sheet .card{margin-bottom:0}
+.sublink{display:block;width:100%;text-align:center;font-size:14.5px;
+  font-weight:700;color:var(--g500);padding:14px 0 2px}
+
+/* ── 토스트 ── */
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));
+  transform:translate(-50%,10px);z-index:50;background:var(--ink);
+  color:var(--surface);font-size:14px;font-weight:600;padding:13px 18px;
+  border-radius:12px;opacity:0;pointer-events:none;transition:all .25s;
+  max-width:min(92vw,400px);text-align:center;line-height:1.5}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar pad" id="topbar">
+    <button class="back" aria-label="뒤로">‹</button>
+    <span class="topttl">리뷰</span>
+    <button class="themebtn" id="themeBtn">다크</button>
+  </header>
+
+  <div class="pad">
+    <section class="hero">
+      <h1>실구매자 <span id="heroN">2,229</span>명은<br><em id="heroS">4.3점</em>을 줬어요</h1>
+      <p class="heronote">체험단 리뷰 860개는 빼고 계산했어요.
+        <button class="link" id="howBtn">계산 방식</button></p>
+    </section>
+
+    <section class="card wrap" aria-label="평점 구성">
+      <div class="brow"><span class="dot b"></span><span class="blab">실구매 리뷰</span>
+        <span class="bval">4.3점</span><span class="bcnt">2,229개</span></div>
+      <div class="brow"><span class="dot r"></span><span class="blab">체험단 리뷰</span>
+        <span class="bval">4.9점</span><span class="bcnt">860개</span></div>
+      <div class="brow total"><span class="dot n"></span><span class="blab">전체 (체험단 포함)</span>
+        <span class="bval">4.5점</span><span class="bcnt">3,089개</span></div>
+    </section>
+
+    <section class="swcard">
+      <div class="swl">
+        <b>실구매 리뷰만 보기</b>
+        <span id="swSub">끄면 체험단 리뷰도 함께 보여요</span>
+      </div>
+      <button class="sw" id="sw" role="switch" aria-checked="true"
+        aria-label="실구매 리뷰만 보기"><i></i></button>
+    </section>
+
+    <div class="photos" id="photos" aria-label="리뷰 사진"></div>
+
+    <div class="lhead">
+      <span class="lcount" id="lcount">실구매 리뷰 2,229개</span>
+      <span class="lmeta" id="lmeta"></span>
+    </div>
+
+    <div class="chips" role="group" aria-label="정렬">
+      <button class="chip" data-sort="best" aria-pressed="true">베스트순</button>
+      <button class="chip" data-sort="new" aria-pressed="false">최신순</button>
+      <button class="chip" data-sort="low" aria-pressed="false">평점 낮은순</button>
+      <button class="chip" data-sort="photo" aria-pressed="false">사진·영상</button>
+    </div>
+
+    <ul class="list" id="list"></ul>
+  </div>
+
+  <footer class="buybar pad">
+    <div class="pricerow">
+      <span class="price">27,900원</span>
+      <span class="eta">내일(목) 도착</span>
+    </div>
+    <button class="cta" id="buyBtn">구매하기</button>
+  </footer>
+</div>
+
+<div class="dim" id="dim" hidden></div>
+<div class="sheet pad" id="sheet" role="dialog" aria-modal="true"
+     aria-labelledby="sheetTitle" hidden>
+  <div class="grab"></div>
+  <h2 id="sheetTitle">체험단 리뷰가 뭔가요?</h2>
+  <p>제품이나 혜택을 받고 쓴 리뷰예요. 내용이 틀렸다는 뜻은 아니지만, 판단에 참고하시도록
+     따로 표시하고 있어요.</p>
+  <section class="card wrap">
+    <div class="brow"><span class="dot b"></span><span class="blab">실구매 2,229개</span>
+      <span class="bval">4.3점</span></div>
+    <div class="brow"><span class="dot r"></span><span class="blab">체험단 860개</span>
+      <span class="bval">4.9점</span></div>
+    <div class="brow total"><span class="dot n"></span><span class="blab">전체 3,089개</span>
+      <span class="bval">4.5점</span></div>
+  </section>
+  <p class="note">이 상품은 체험단 평균이 실구매 평균보다 <b>0.6점</b> 높아요.
+     헤드라인 평점은 언제나 실구매 기준으로 보여드려요.</p>
+  <button class="cta" id="sheetOk">확인했어요</button>
+  <button class="sublink" id="sheetToggle">체험단 리뷰도 함께 보기</button>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ── 데이터 ─────────────────────────────────────── */
+const REVIEWS = [
+  {n:"오*탈", d:"2026.11.11", s:4, spon:false, help:214, photo:true,
+   opt:"무선 마우스 · 블랙",
+   b:"깔끔한 디자인이에요. 휠 소음이 조금 있지만 손에 쥐는 느낌은 좋습니다. 사무용으로 하루 여덟 시간씩 쓰는데 손목은 편해요."},
+  {n:"최*근", d:"2026.11.10", s:5, spon:true, help:3, photo:true,
+   opt:"무선 마우스 · 베이지",
+   b:"잘 만든 디자인에 편리해요. 배터리도 오래가고 연결도 끊김 없이 안정적입니다. 가성비까지 훌륭해서 주변에 추천하고 있어요."},
+  {n:"김*아", d:"2026.11.09", s:3, spon:false, help:189, photo:false,
+   opt:"무선 마우스 · 화이트",
+   b:"가격 대비 무난해요. 클릭감이 가볍고 사무용으로 쓰기 좋아요. 다만 두 달쯤 쓰니 휠이 가끔 튑니다."},
+  {n:"박*현", d:"2026.11.08", s:5, spon:true, help:1, photo:true,
+   opt:"무선 마우스 · 블랙",
+   b:"협찬받아 써봤는데 기대 이상이에요. 그립감이 좋고 소음도 거의 없습니다. 디자인도 책상 위에서 예뻐요."},
+  {n:"정*우", d:"2026.11.07", s:2, spon:false, help:312, photo:true,
+   opt:"무선 마우스 · 블랙",
+   b:"3주 만에 좌클릭이 두 번씩 들어가요. 더블클릭 증상이라고 하네요. 교환은 받았지만 같은 증상이 또 생길까 걱정됩니다."},
+  {n:"이*서", d:"2026.11.06", s:4, spon:false, help:98, photo:false,
+   opt:"무선 마우스 · 화이트",
+   b:"가볍고 조용해서 카페에서 쓰기 좋아요. 수신기를 따로 꽂아야 하는 점은 조금 아쉽습니다."},
+  {n:"한*민", d:"2026.11.05", s:5, spon:true, help:0, photo:false,
+   opt:"무선 마우스 · 화이트",
+   b:"제품 제공받아 작성했습니다. 무게가 가벼워서 손목 부담이 없고 반응 속도도 빠릅니다. 입문용으로 최고예요."},
+  {n:"서*호", d:"2026.11.04", s:4, spon:false, help:76, photo:true,
+   opt:"무선 마우스 · 베이지",
+   b:"색이 사진이랑 거의 같아요. 바닥이 매끄러워서 패드 없이도 잘 움직입니다."},
+  {n:"윤*경", d:"2026.11.03", s:3, spon:false, help:54, photo:false,
+   opt:"무선 마우스 · 블랙",
+   b:"기능은 문제없는데 휠 소리가 생각보다 큽니다. 조용한 사무실이면 신경 쓰일 수 있어요."},
+  {n:"강*우", d:"2026.11.02", s:5, spon:true, help:2, photo:true,
+   opt:"무선 마우스 · 블랙",
+   b:"체험단으로 받았어요. 마감이 깔끔하고 버튼 눌림이 정확합니다. 이 가격에 이 정도면 훌륭합니다."},
+  {n:"조*환", d:"2026.11.01", s:4, spon:false, help:41, photo:false,
+   opt:"무선 마우스 · 화이트",
+   b:"노트북에서도 바로 잡힙니다. 드라이버 설치 없이 꽂자마자 동작해요."},
+  {n:"임*지", d:"2026.10.31", s:1, spon:false, help:267, photo:true,
+   opt:"무선 마우스 · 베이지",
+   b:"받자마자 휠이 헛돌아요. 초기 불량인 것 같습니다. 반품 신청했어요."},
+  {n:"노*훈", d:"2026.10.30", s:5, spon:true, help:1, photo:false,
+   opt:"무선 마우스 · 화이트",
+   b:"무상으로 제공받았습니다. 디자인이 미니멀해서 좋고 손에 착 감깁니다. 선물용으로도 괜찮아요."},
+  {n:"문*아", d:"2026.10.29", s:4, spon:false, help:63, photo:false,
+   opt:"무선 마우스 · 블랙",
+   b:"배터리가 두 달 넘게 가요. 충전 걱정이 없어서 편합니다."},
+  {n:"장*석", d:"2026.10.28", s:4, spon:false, help:35, photo:true,
+   opt:"무선 마우스 · 블랙",
+   b:"손이 큰 편인데 딱 맞아요. 다만 측면 버튼이 없어서 아쉽습니다."}
+];
+
+const COUNT = {real:"2,229", spon:"860", total:"3,089"};
+const state = {onlyReal:true, sort:"best", open:new Set(), helped:new Set()};
+
+/* ── 사진 스트립 ────────────────────────────────── */
+const mouseSvg = '<svg viewBox="0 0 24 34" fill="none" aria-hidden="true">'+
+  '<rect x="1.5" y="1.5" width="21" height="31" rx="10.5" stroke="#5C6B7A" '+
+  'stroke-width="2.4"/><path d="M12 2v11" stroke="#5C6B7A" stroke-width="2.4"/></svg>';
+document.getElementById("photos").innerHTML =
+  [1,2,3,4,1,2].map((t,i)=>`<div class="ph p${t}">${mouseSvg}</div>`).join("")
+  + '<div class="ph more">+128</div>';
+
+/* ── 렌더 ──────────────────────────────────────── */
+const list = document.getElementById("list");
+
+function starRow(s){
+  let h = "";
+  for(let i=1;i<=5;i++) h += `<span class="${i<=s?"f":"e"}">★</span>`;
+  return `<span class="stars" aria-label="5점 만점에 ${s}점">${h}</span>`;
+}
+
+function sorted(items){
+  const a = items.slice();
+  if(state.sort==="best")  a.sort((x,y)=>y.help-x.help);
+  if(state.sort==="new")   a.sort((x,y)=>x.d<y.d?1:-1);
+  if(state.sort==="low")   a.sort((x,y)=>x.s-y.s||y.help-x.help);
+  if(state.sort==="photo") a.sort((x,y)=>(y.photo-x.photo)||y.help-x.help);
+  return a;
+}
+
+function render(animate){
+  const items = sorted(state.onlyReal ? REVIEWS.filter(r=>!r.spon) : REVIEWS);
+
+  if(!items.length){
+    list.innerHTML = '<li class="empty">조건에 맞는 리뷰가 없어요.</li>';
+  } else {
+    list.innerHTML = items.map((r,i)=>{
+      const key = r.n + r.d;
+      const open = state.open.has(key);
+      const helped = state.helped.has(key);
+      const long = r.b.length > 48;
+      const head = r.spon
+        ? `<div class="sponhd"><span class="tag r">협찬</span>
+             <span class="sponmsg">협찬받은 리뷰예요</span></div>`
+        : "";
+      const mark = r.spon ? "" : `<span class="tag b rvmark">실구매</span>`;
+      return `<li class="rv${r.spon?" spon":""}${animate?" enter":""}"
+         style="${animate?`animation-delay:${Math.min(i,8)*28}ms`:""}">
+        ${head}
+        <div class="rvtop"><span class="rvn">${r.n}</span>
+          <span class="rvd">${r.d}</span>${mark}</div>
+        ${starRow(r.s)}
+        <div class="rvopt">${r.opt}</div>
+        <p class="rvb${long&&!open?" clamp":""}">${r.b}</p>
+        ${long?`<button class="rvmore" data-more="${key}">${open?"접기":"더보기"}</button>`:""}
+        <div class="rvfoot">
+          <button class="help" data-help="${key}" aria-pressed="${helped}">
+            <span aria-hidden="true">👍</span>도움이 돼요 ${r.help+(helped?1:0)}
+          </button>
+        </div>
+      </li>`;
+    }).join("");
+  }
+
+  const c = document.getElementById("lcount"), m = document.getElementById("lmeta");
+  if(state.onlyReal){
+    c.textContent = `실구매 리뷰 ${COUNT.real}개`;
+    m.innerHTML = "";
+  } else {
+    c.textContent = `리뷰 ${COUNT.total}개`;
+    m.innerHTML = `체험단 <b>${COUNT.spon}개</b> 포함`;
+  }
+  document.getElementById("swSub").textContent = state.onlyReal
+    ? "끄면 체험단 리뷰도 함께 보여요"
+    : "체험단 리뷰가 목록에 합류했어요";
+}
+
+/* ── 상호작용 ───────────────────────────────────── */
+const sw = document.getElementById("sw");
+function setOnlyReal(v, toastMsg){
+  state.onlyReal = v;
+  sw.setAttribute("aria-checked", String(v));
+  render(true);
+  if(toastMsg) toast(v
+    ? `체험단 리뷰 ${COUNT.spon}개를 뺐어요`
+    : `체험단 리뷰 ${COUNT.spon}개가 합류했어요`);
+}
+sw.addEventListener("click", ()=>setOnlyReal(!state.onlyReal, true));
+
+document.querySelectorAll(".chip").forEach(ch=>{
+  ch.addEventListener("click", ()=>{
+    document.querySelectorAll(".chip").forEach(o=>o.setAttribute("aria-pressed","false"));
+    ch.setAttribute("aria-pressed","true");
+    state.sort = ch.dataset.sort;
+    render(true);
+  });
+});
+
+list.addEventListener("click", e=>{
+  const more = e.target.closest("[data-more]");
+  if(more){
+    const k = more.dataset.more;
+    state.open.has(k) ? state.open.delete(k) : state.open.add(k);
+    render(false);
+    return;
+  }
+  const help = e.target.closest("[data-help]");
+  if(help){
+    const k = help.dataset.help;
+    state.helped.has(k) ? state.helped.delete(k) : state.helped.add(k);
+    render(false);
+  }
+});
+
+/* 바텀시트 */
+const dim = document.getElementById("dim"), sheet = document.getElementById("sheet");
+let lastFocus = null;
+function openSheet(){
+  lastFocus = document.activeElement;
+  dim.hidden = false; sheet.hidden = false;
+  requestAnimationFrame(()=>{dim.classList.add("on"); sheet.classList.add("on")});
+  document.getElementById("sheetOk").focus();
+}
+function closeSheet(){
+  dim.classList.remove("on"); sheet.classList.remove("on");
+  setTimeout(()=>{dim.hidden = true; sheet.hidden = true;}, 280);
+  if(lastFocus) lastFocus.focus();
+}
+document.getElementById("howBtn").addEventListener("click", openSheet);
+document.getElementById("sheetOk").addEventListener("click", closeSheet);
+dim.addEventListener("click", closeSheet);
+document.getElementById("sheetToggle").addEventListener("click", ()=>{
+  closeSheet();
+  if(state.onlyReal) setOnlyReal(false, true);
+  else toast("이미 함께 보고 있어요");
+});
+document.addEventListener("keydown", e=>{
+  if(e.key==="Escape" && !sheet.hidden) closeSheet();
+});
+
+/* 토스트 */
+const toastEl = document.getElementById("toast");
+let toastTimer;
+function toast(msg){
+  toastEl.textContent = msg;
+  toastEl.classList.add("on");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>toastEl.classList.remove("on"), 2200);
+}
+document.getElementById("buyBtn").addEventListener("click", ()=>{
+  toast("데모 화면이에요. 실제 주문은 되지 않아요.");
+});
+
+/* 상단 바 그림자 */
+const topbar = document.getElementById("topbar");
+addEventListener("scroll", ()=>{
+  topbar.classList.toggle("stuck", scrollY > 28);
+}, {passive:true});
+
+/* 테마 토글 */
+const tb = document.getElementById("themeBtn");
+function syncTheme(){
+  const dark = document.documentElement.dataset.theme === "dark" ||
+    (!document.documentElement.dataset.theme &&
+     matchMedia("(prefers-color-scheme: dark)").matches);
+  tb.textContent = dark ? "라이트" : "다크";
+}
+tb.addEventListener("click", ()=>{
+  const cur = document.documentElement.dataset.theme;
+  const dark = cur === "dark" ||
+    (!cur && matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.dataset.theme = dark ? "light" : "dark";
+  syncTheme();
+});
+syncTheme();
+
+render(false);
+</script>
+</body>
+</html>
